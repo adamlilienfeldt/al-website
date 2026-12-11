@@ -139,18 +139,35 @@ const coverSrc = cover;
       const picture = card.querySelector('picture')?.cloneNode(true) as HTMLElement | undefined;
       if (picture) {
         picture.querySelectorAll('source, img').forEach((el) => el.setAttribute('sizes', MODAL_COVER_SIZES));
+        picture.classList.add('odesli-modal-cover-wrap');
         const img = picture.querySelector('img')!;
         img.className = 'odesli-modal-cover';
         img.alt = '';
         img.loading = 'eager';
         servicesEl.prepend(picture);
+        // Fade in once the popup-sized file has arrived (instant if cached).
+        if (!img.complete) {
+          img.classList.add('loading');
+          const reveal = () => img.classList.remove('loading');
+          img.addEventListener('load', reveal, { once: true });
+          img.addEventListener('error', reveal, { once: true });
+        }
       }
 
+      clearTimeout(closeTimer);
+      modal!.classList.remove('closing');
       modal!.setAttribute('aria-label', card.querySelector('.card-heading')?.textContent || 'Listen');
       modal!.showModal();
     }
+
+    // Play the exit animation, then actually close. Keep in sync with the
+    // .odesli-modal.closing animation duration in global.css.
+    const MODAL_CLOSE_MS = 180;
+    let closeTimer = 0;
     function closeModal() {
-      modal!.close();
+      if (!modal!.open || modal!.classList.contains('closing')) return;
+      modal!.classList.add('closing');
+      closeTimer = window.setTimeout(() => modal!.close(), MODAL_CLOSE_MS);
     }
 
     function openFromCard(card: HTMLElement) {
@@ -168,6 +185,17 @@ const coverSrc = cover;
     closeBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal();
+    });
+    // Esc: animate out instead of the dialog's instant close. If the browser
+    // forces a close anyway (e.g. Esc pressed twice), the 'close' handler
+    // below still tidies up.
+    modal.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeModal();
+    });
+    modal.addEventListener('close', () => {
+      clearTimeout(closeTimer);
+      modal!.classList.remove('closing');
     });
 
     document.addEventListener('click', (e) => {

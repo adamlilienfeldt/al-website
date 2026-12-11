@@ -17,6 +17,8 @@
   --font: "Helvetica Neue", "Inter Variable", Helvetica, Arial, sans-serif;
   --page-pad: 40px;
   --card-hover-scale: 0.99; /* set to 1 to disable */
+  --card-hover-zoom: 1.03; /* release cover zoom on hover; set to 1 to disable */
+  --card-ease: cubic-bezier(0.22, 1, 0.36, 1); /* soft ease-out for card hover */
   --placeholder-pattern: repeating-linear-gradient(
     -45deg,
     transparent 0px,
@@ -257,6 +259,7 @@ main {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.7s var(--card-ease);
 }
 
 .card-placeholder {
@@ -280,8 +283,14 @@ main {
   padding: 20px;
   gap: 4px;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.4s var(--card-ease);
   pointer-events: none;
+}
+
+/* The text drifts up into place just after the shade fades in. */
+.card-overlay > * {
+  transform: translateY(6px);
+  transition: transform 0.45s var(--card-ease);
 }
 
 /* Desktop hover */
@@ -289,11 +298,29 @@ main {
   .card:hover .card-overlay {
     opacity: 1;
   }
+  .card:hover .card-overlay > * {
+    transform: none;
+    transition-delay: 40ms;
+  }
+  .card:hover img {
+    transform: scale(var(--card-hover-zoom));
+  }
 }
 
 /* Mobile tap */
 .card.active .card-overlay {
   opacity: 1;
+}
+
+.card.active .card-overlay > * {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card img,
+  .card-overlay > * {
+    transform: none !important;
+  }
 }
 
 /* Keyboard focus: reveal the overlay and show a ring inset from the edge. */
@@ -304,6 +331,10 @@ main {
 
 .card:focus-visible .card-overlay {
   opacity: 1;
+}
+
+.card:focus-visible .card-overlay > * {
+  transform: none;
 }
 
 .card-heading {
@@ -599,6 +630,55 @@ footer {
   position: relative;
 }
 
+/* Open/close motion. The close duration must match MODAL_CLOSE_MS in
+   ReleaseCard.astro, which waits for it before calling dialog.close(). */
+.odesli-modal[open]::backdrop {
+  animation: odesli-fade-in 260ms ease-out;
+}
+
+.odesli-modal[open] .odesli-modal-content {
+  animation: odesli-pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.odesli-modal.closing::backdrop {
+  animation: odesli-fade-out 180ms ease-in forwards;
+}
+
+.odesli-modal.closing .odesli-modal-content {
+  animation: odesli-pop-out 180ms ease-in forwards;
+}
+
+@keyframes odesli-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes odesli-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes odesli-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes odesli-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odesli-modal[open] .odesli-modal-content {
+    animation-name: odesli-fade-in;
+  }
+  .odesli-modal.closing .odesli-modal-content {
+    animation-name: odesli-fade-out;
+  }
+}
+
 .odesli-modal-close {
   position: absolute;
   top: -32px;
@@ -628,6 +708,20 @@ footer {
   object-fit: cover;
   border-radius: 4px;
   display: block;
+  transition: opacity 0.25s ease-out;
+}
+
+/* The larger cover may still be downloading when the popup opens: hold the
+   placeholder (on the <picture>), then fade the image in rather than letting
+   it pop. */
+.odesli-modal-cover-wrap {
+  display: block;
+  background: var(--placeholder);
+  border-radius: 4px;
+}
+
+.odesli-modal-cover.loading {
+  opacity: 0;
 }
 
 .odesli-modal-meta {

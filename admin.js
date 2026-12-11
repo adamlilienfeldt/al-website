@@ -730,6 +730,15 @@ function getHTML(releases, films, playlists) {
 const server = http.createServer(async (req, res) => {
   const json = (status, data) => { res.writeHead(status, {'Content-Type':'application/json'}); res.end(JSON.stringify(data)); };
 
+  // Other websites open in the browser can send requests to localhost too.
+  // The Host check stops DNS-rebinding pages; the Origin check stops
+  // cross-site POSTs (which could edit content or publish the site).
+  const allowedHosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+  if (!allowedHosts.includes(req.headers.host)) { json(403, { error: 'forbidden host' }); return; }
+  if (req.method !== 'GET' && !allowedHosts.some(h => req.headers.origin === `http://${h}`)) {
+    json(403, { error: 'forbidden origin' }); return;
+  }
+
   if (req.method === 'GET' && req.url === '/') {
     const releases = JSON.parse(fs.readFileSync(MUSIC_JSON, 'utf8'));
     const films    = JSON.parse(fs.readFileSync(FILM_JSON, 'utf8'));
